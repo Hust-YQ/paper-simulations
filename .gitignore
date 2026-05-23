@@ -1,0 +1,8 @@
+.chrome*/
+.claude/
+test/
+*.log
+landing-desktop.png
+landing-mobile.png
+Thumbs.db
+.DS_Store

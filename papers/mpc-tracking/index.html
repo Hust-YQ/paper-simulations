@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPC 四旋翼轨迹跟踪 | 交互式仿真</title>
+    <link rel="stylesheet" href="../../css/style.css?v=20260523-14">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body class="demo-body mpc-demo">
+    <header class="demo-header">
+        <a href="../../" class="back-link">返回首页</a>
+        <div class="demo-titleblock">
+            <div class="paper-kicker">MPC + Hybrid SO(3)</div>
+            <h1>MPC 四旋翼轨迹跟踪控制</h1>
+            <p>对比 MPC+Hybrid 与 MPC+Non-Hybrid 在时变输入约束下的闭环响应。</p>
+        </div>
+    </header>
+
+    <main class="demo-workspace">
+        <section class="main-stack">
+            <section class="viewport" id="viewport">
+                <div class="scene-topbar">
+                    <div>
+                        <span class="scene-label">Reference</span>
+                        <strong>\(r(t)=[3\sin(2t),3\cos(2t),8+4\cos t]^\mathsf{T}\)</strong>
+                    </div>
+                    <div class="legend">
+                        <span><i class="legend-dot legend-ref"></i>参考轨迹</span>
+                        <span><i class="legend-dot legend-nonhybrid"></i>MPC+Non-Hybrid</span>
+                        <span><i class="legend-dot legend-uav"></i>MPC+Hybrid</span>
+                        <span><i class="legend-dot legend-target"></i>目标点</span>
+                    </div>
+                </div>
+                <div class="scene-control-strip" id="scene-controls"></div>
+                <button class="scene-view-reset" id="reset-view" type="button" title="重置三维视角">重置视角</button>
+                <div class="loading" id="loading">正在加载仿真场景...</div>
+            </section>
+
+            <section class="control-dock">
+                <div id="ui-container" class="ui-stack"></div>
+            </section>
+        </section>
+
+        <aside class="side-stack">
+            <section class="analysis-board" id="analysis-container"></section>
+            <section class="initial-side" id="initial-container"></section>
+        </aside>
+    </main>
+
+    <script src="../../js/quaternion.js"></script>
+    <script src="dynamics.js"></script>
+    <script src="controller.js"></script>
+    <script src="mpc.js"></script>
+    <script src="simulation.js"></script>
+
+    <script type="module">
+        import { createScene3D } from '../../js/three-scene.js';
+        import { createMpcUI } from './ui.js';
+
+        const viewport = document.getElementById('viewport');
+        const loadingEl = document.getElementById('loading');
+        const scene3D = createScene3D(viewport, window.refPos, {
+            trajectoryDuration: window.MPC_REF_PERIOD || (2 * Math.PI),
+            referenceSamples: 520,
+            floorSize: 18,
+            floorOpacity: 0.28,
+            axisLen: 14,
+            axisRadius: 0.05,
+            vehicleScale: 2.0,
+            cameraFov: 48,
+            fog: false,
+            maxDistance: 42,
+            cameraPosition: [12.0, 20.0, 15.0],
+            cameraTarget: [0, 0, 6.0]
+        });
+        document.getElementById('reset-view').addEventListener('click', () => scene3D.resetView());
+        loadingEl.style.display = 'none';
+
+        const sim = window.createMpcComparisonSimulation();
+        const trailCursors = {};
+
+        sim.setOnUpdate((snapshot) => {
+            const activeTypes = snapshot.selectedControllers || ['hybrid'];
+            scene3D.setActiveControllers(activeTypes);
+            scene3D.updateTarget(snapshot.t || 0);
+
+            activeTypes.forEach((type) => {
+                const branch = snapshot.states?.[type];
+                if (!branch) return;
+                const state = branch.state;
+                const history = branch.history || [];
+                const cursor = trailCursors[type] || 0;
+
+                if (state) scene3D.updateUAV(state.p, state.Q, type);
+
+                if (history.length < cursor) {
+                    scene3D.clearTrail(type);
+                    trailCursors[type] = 0;
+                }
+
+                const start = trailCursors[type] || 0;
+                for (let i = start; i < history.length; i++) {
+                    scene3D.addTrailPoint(history[i].p, type);
+                }
+                trailCursors[type] = history.length;
+            });
+        });
+
+        const ui = createMpcUI(
+            sim,
+            document.getElementById('ui-container'),
+            document.getElementById('analysis-container'),
+            document.getElementById('scene-controls'),
+            document.getElementById('initial-container')
+        );
+
+        scene3D.setActiveControllers(['nonhybrid', 'hybrid']);
+        scene3D.updateTarget(0);
+
+        const origReset = sim.reset.bind(sim);
+        sim.reset = () => {
+            origReset();
+            scene3D.clearTrail();
+            Object.keys(trailCursors).forEach((key) => trailCursors[key] = 0);
+            scene3D.updateTarget(0);
+            ui.refresh();
+        };
+
+        const origSetInitialState = sim.setInitialState.bind(sim);
+        sim.setInitialState = (nextInitialState) => {
+            origSetInitialState(nextInitialState);
+            scene3D.clearTrail();
+            Object.keys(trailCursors).forEach((key) => trailCursors[key] = 0);
+            scene3D.updateTarget(0);
+            ui.refresh();
+        };
+
+        function animate() {
+            requestAnimationFrame(animate);
+            scene3D.render();
+        }
+        animate();
+
+        window.addEventListener('resize', () => scene3D.resize());
+        window.__mpcSim = sim;
+        window.__scene = scene3D;
+    </script>
+</body>
+</html>

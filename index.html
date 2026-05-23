@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>控制论文仿真集</title>
+    <link rel="stylesheet" href="css/style.css?v=20260524-title">
+</head>
+<body class="landing-body">
+    <canvas id="landingCanvas" class="landing-canvas" aria-hidden="true"></canvas>
+    <header>
+        <div>
+            <p class="hero-kicker">Control Paper Simulations</p>
+            <h1>控制论文仿真集</h1>
+            <p class="subtitle">这里记录本人发表和公开论文中的控制器仿真实验，支持在线运行、参数调节与闭环响应对比。</p>
+            <div class="hero-actions">
+                <a class="scholar-link" href="https://scholar.google.com/citations?user=LRobhfIAAAAJ&amp;hl=zh-CN&amp;oi=sra" target="_blank" rel="noopener noreferrer">Google Scholar</a>
+            </div>
+        </div>
+        <div class="hero-visual" aria-label="闭环轨迹示意">
+            <div class="visual-topline">
+                <span>Closed-loop response</span>
+                <strong>Online</strong>
+            </div>
+            <span class="orbit orbit-one"></span>
+            <span class="orbit orbit-two"></span>
+            <span class="trajectory-line"></span>
+            <span class="trajectory-line trajectory-line-alt"></span>
+            <span class="state-dot state-dot-blue"></span>
+            <span class="state-dot state-dot-teal"></span>
+            <span class="state-dot state-dot-red"></span>
+            <div class="visual-metrics">
+                <span><b>2</b><small>Papers</small></span>
+                <span><b>3D</b><small>Simulation</small></span>
+                <span><b>Live</b><small>Control</small></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="paper-grid">
+        <a href="papers/uav-tracking/" class="paper-card">
+            <div class="paper-card-top">
+                <p class="venue">YAC 2025</p>
+                <div class="card-badge">Online</div>
+            </div>
+            <h2>Quaternion-Based Hybrid Feedback for Global Trajectory Tracking Control of a Quadrotor UAV with Smooth Control Input</h2>
+            <p class="authors">Qian Yang, Miaomiao Wang</p>
+            <p class="abstract">
+                基于四元数混杂反馈的轨迹跟踪控制仿真，支持 Non-hybrid、Hybrid 与
+                Smooth-hybrid 三类控制器对比，并可在线调节关键控制增益。
+            </p>
+            <div class="card-footer">
+                <span class="tag">混杂控制</span>
+                <span class="tag">四元数</span>
+                <span class="tag">3D 仿真</span>
+            </div>
+        </a>
+
+        <a href="papers/mpc-tracking/" class="paper-card">
+            <div class="paper-card-top">
+                <p class="venue">arXiv</p>
+                <div class="card-badge">Online</div>
+            </div>
+            <h2>MPC-Based Trajectory Tracking for a Quadrotor UAV with Uniform Semi-Global Asymptotic Stability Guarantees</h2>
+            <p class="authors">Qian Yang, Miaomiao Wang, Abdelhamid Tayebi</p>
+            <p class="abstract">
+                基于时变输入约束的 MPC 外环与 SO(3) 混杂姿态内环，支持
+                MPC+Hybrid 与 MPC+Non-Hybrid 闭环响应对比。
+            </p>
+            <div class="card-footer">
+                <span class="tag">模型预测控制</span>
+                <span class="tag">SO(3)</span>
+                <span class="tag">输入约束</span>
+            </div>
+        </a>
+    </main>
+
+    <footer>
+        <p>Huazhong University of Science and Technology · School of Artificial Intelligence and Automation</p>
+    </footer>
+    <script src="js/landing-cover.js?v=20260524-cover"></script>
+</body>
+</html>
